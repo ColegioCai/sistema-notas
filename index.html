@@ -54,7 +54,7 @@
 
     <div id="login-screen" style="height:100vh; display:flex; align-items:center; justify-content:center; background:var(--dark);">
         <div class="login-box">
-            <img src="https://i.ibb.co/Mkf051St/Logo-CAI.png" width="80">
+            <img src="https://iili.io/oIRGmpR.png" width="80" alt="Logo CAI">
             <h2 style="color:var(--p);">SISTEMA CAI</h2>
             <input type="text" id="user" placeholder="Usuario">
             <input type="password" id="pass" placeholder="Contraseña">
@@ -65,7 +65,7 @@
     <div id="app" class="hidden">
         <div class="header-app">
             <div style="display:flex; align-items:center; gap:12px;">
-                <img src="https://i.ibb.co/Mkf051St/Logo-CAI.png" height="50">
+                <img src="https://iili.io/oIRGmpR.png" height="50" alt="Logo CAI">
                 <div>
                     <b style="font-size:16px; color:var(--p);">CAI - Colegio Amigos de Israel</b> <span id="badge-anio-header" class="year-badge">AÑO 2026</span><br>
                     <span id="txt-grado" style="font-weight:bold; color:var(--dark)">---</span> | <span id="txt-rol" style="color:var(--orange); font-size:10px;">ROL: ---</span>
@@ -122,6 +122,7 @@
     };
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
+    const LOGO_CAI = "https://iili.io/oIRGmpR.png";
 
     const MATERIAS = {
         "K4": ["Inglés", "Biblia", "Informática", "Taller globalizador", "Taller de matemática", "Taller de expresión gráfica", "Taller de lectoescritura", "Taller de deporte"],
@@ -544,10 +545,12 @@
         const nombreDocente = DOCENTES_GRADO[g] || "DOCENTE ENCARGADO";
         let printWin = window.open('', '_blank');
         printWin.document.write(`<html><head><title>Boletas ${anioActual} - ${gTxt}</title><style>
-            @page { size: letter; margin: 0; } body { font-family: Arial, sans-serif; margin: 0; background: white; } 
+            @page { size: letter; margin: 0; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            body { font-family: Arial, sans-serif; margin: 0; background: white; } 
             .boleta { height: 139.7mm; width: 100%; box-sizing: border-box; padding: 10mm 15mm; border-bottom: 1px dashed #777; display: flex; flex-direction: column; page-break-inside: avoid; } 
             .header { display: flex; align-items: flex-start; border-bottom: 2px solid #e67e22; padding-bottom: 3px; margin-bottom: 5px; } 
-            .logo { width: 45px; margin-right: 12px; } .inst-name { font-size: 13px; color: #1a5276; font-weight: bold; } 
+            .logo { width: 45px; height: auto; margin-right: 12px; } .inst-name { font-size: 13px; color: #1a5276; font-weight: bold; } 
             .periodo-name { font-size: 11px; font-weight: bold; color: #e67e22; text-transform: uppercase; } .al-data { text-align: right; font-size: 9px; min-width: 180px; } 
             .al-main-info { background: #1a5276; color: white; padding: 3px 8px; font-weight: bold; margin-bottom: 5px; font-size: 10px; text-transform: uppercase; } 
             table { width: 100%; border-collapse: collapse; } th { background: #f2f2f2; color: #1a5276; padding: 3px; font-size: 8px; border: 1px solid #ccc; } 
@@ -560,7 +563,7 @@
             const esConsolidadoBasica = ["Primer Trimestre", "Segundo Trimestre", "Tercer Trimestre"].includes(periodoActual);
             const esBachiCons = esBachi && ["Periodo 1", "Periodo 2", "Periodo 3", "Periodo 4"].includes(periodoActual);
 
-            printWin.document.write(`<div class="boleta"><div class="header"><img src="https://i.ibb.co/Mkf051St/Logo-CAI.png" class="logo"><div style="flex-grow:1;"><div class="inst-name">CAI - COLEGIO AMIGOS DE ISRAEL</div><div class="periodo-name">${periodoActual} - AÑO ${anioActual}</div></div><div class="al-data"><div>GRADO: ${gTxt}</div><div>CODIGO/NIE: ${al.nie}</div></div></div><div class="al-main-info">ALUMNO: ${al.ape}, ${al.nom}</div><table><thead><tr><th class="m-name">MATERIA</th><th>TAREA</th>${!esInfancia ? '<th>LIBRO</th><th>LAB</th>' : ''}<th>INT</th><th>EXAMEN</th><th>PROMEDIO</th></tr></thead><tbody>`);
+            printWin.document.write(`<div class="boleta"><div class="header"><img src="${LOGO_CAI}" class="logo" alt="Logo CAI"><div style="flex-grow:1;"><div class="inst-name">CAI - COLEGIO AMIGOS DE ISRAEL</div><div class="periodo-name">${periodoActual} - AÑO ${anioActual}</div></div><div class="al-data"><div>GRADO: ${gTxt}</div><div>CODIGO/NIE: ${al.nie}</div></div></div><div class="al-main-info">ALUMNO: ${al.ape}, ${al.nom}</div><table><thead><tr><th class="m-name">MATERIA</th><th>TAREA</th>${!esInfancia ? '<th>LIBRO</th><th>LAB</th>' : ''}<th>INT</th><th>EXAMEN</th><th>PROMEDIO</th></tr></thead><tbody>`);
             
             MATERIAS[ciclo].forEach(m => {
                 let pFin = 0, v = { t:0, lc:0, l:0, int:0, ex:0 };
@@ -584,7 +587,13 @@
             });
             printWin.document.write(`</tbody></table><div style="font-size:8px; margin-top:5px;"><b>CONDUCTA:</b> ${asis.c} | <b>ASIST. CON PERMISO:</b> ${asis.ap} | <b>ASIST. SIN PERMISO:</b> ${asis.asp}</div><div style="border:1px solid #ccc; padding:3px; font-size:8px; margin-top:2px;"><b>OBSERVACIONES:</b> ${asis.obs || 'Ninguna.'}</div><div class="f-firma-container"><div class="firma-box"><div class="line"></div><b>${nombreDocente}</b><br>(DOCENTE ENCARGADO)</div><div class="firma-box"><div class="line"></div><b>REGISTRO ACADÉMICO</b></div><div class="firma-box"><div class="line"></div><b>Rhina Linares de Barahona (DIRECTORA)</b></div></div></div>`);
         });
-        printWin.document.close(); printWin.print();
+
+        printWin.document.write(`<script>
+            window.onload = function() {
+                setTimeout(function() { window.print(); }, 400);
+            };
+        <\/script></body></html>`);
+        printWin.document.close();
     }
 
     /* GENERACIÓN DE BOLETAS FINALES ANUALES */
@@ -599,10 +608,12 @@
 
         let printWin = window.open('', '_blank');
         printWin.document.write(`<html><head><title>Boletas Finales ${anioActual} - ${gTxt}</title><style>
-            @page { size: letter; margin: 0; } body { font-family: Arial, sans-serif; margin: 0; background: white; } 
+            @page { size: letter; margin: 0; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            body { font-family: Arial, sans-serif; margin: 0; background: white; } 
             .boleta { height: 139.7mm; width: 100%; box-sizing: border-box; padding: 10mm 15mm; border-bottom: 1px dashed #777; display: flex; flex-direction: column; page-break-inside: avoid; } 
             .header { display: flex; align-items: flex-start; border-bottom: 2px solid #e67e22; padding-bottom: 3px; margin-bottom: 5px; } 
-            .logo { width: 45px; margin-right: 12px; } .inst-name { font-size: 13px; color: #1a5276; font-weight: bold; } 
+            .logo { width: 45px; height: auto; margin-right: 12px; } .inst-name { font-size: 13px; color: #1a5276; font-weight: bold; } 
             .periodo-name { font-size: 11px; font-weight: bold; color: #e67e22; text-transform: uppercase; } .al-data { text-align: right; font-size: 9px; min-width: 180px; } 
             .al-main-info { background: #1a5276; color: white; padding: 3px 8px; font-weight: bold; margin-bottom: 5px; font-size: 10px; text-transform: uppercase; } 
             table { width: 100%; border-collapse: collapse; } th { background: #f2f2f2; color: #1a5276; padding: 3px; font-size: 8px; border: 1px solid #ccc; } 
@@ -616,7 +627,7 @@
             let totalNotasAlumno = 0;
             let totalMaterias = MATERIAS[ciclo].length;
 
-            printWin.document.write(`<div class="boleta"><div class="header"><img src="https://i.ibb.co/Mkf051St/Logo-CAI.png" class="logo"><div style="flex-grow:1;"><div class="inst-name">CAI - COLEGIO AMIGOS DE ISRAEL</div><div class="periodo-name">RESULTADO DE NOTAS FINALES (AÑO LECTIVO ${anioActual})</div></div><div class="al-data"><div>GRADO: ${gTxt}</div><div>CODIGO/NIE: ${al.nie}</div></div></div><div class="al-main-info">ALUMNO: ${al.ape}, ${al.nom}</div><table><thead><tr><th class="m-name">MATERIA</th>`);
+            printWin.document.write(`<div class="boleta"><div class="header"><img src="${LOGO_CAI}" class="logo" alt="Logo CAI"><div style="flex-grow:1;"><div class="inst-name">CAI - COLEGIO AMIGOS DE ISRAEL</div><div class="periodo-name">RESULTADO DE NOTAS FINALES (AÑO LECTIVO ${anioActual})</div></div><div class="al-data"><div>GRADO: ${gTxt}</div><div>CODIGO/NIE: ${al.nie}</div></div></div><div class="al-main-info">ALUMNO: ${al.ape}, ${al.nom}</div><table><thead><tr><th class="m-name">MATERIA</th>`);
             
             periodosBase.forEach(p => {
                 printWin.document.write(`<th>${p.toUpperCase()}</th>`);
@@ -660,7 +671,13 @@
             </div>
             <div class="f-firma-container"><div class="firma-box"><div class="line"></div><b>${nombreDocente}</b><br>(DOCENTE ENCARGADO)</div><div class="firma-box"><div class="line"></div><b>REGISTRO ACADÉMICO</b></div><div class="firma-box"><div class="line"></div><b>Rhina Linares de Barahona (DIRECTORA)</b></div></div></div>`);
         });
-        printWin.document.close(); printWin.print();
+
+        printWin.document.write(`<script>
+            window.onload = function() {
+                setTimeout(function() { window.print(); }, 400);
+            };
+        <\/script></body></html>`);
+        printWin.document.close();
     }
     
     function dibujarConsolidado() {
