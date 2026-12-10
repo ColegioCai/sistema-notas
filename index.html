@@ -32,6 +32,7 @@
         .btn-del { background: var(--red); color: white; }
         .btn-edit { background: #3498db; color: white; }
         .btn-year { background: #2c3e50; color: white; }
+        .btn-promote { background: var(--orange); color: white; }
         .hidden { display: none !important; }
         .admin-panel { background: #ebf5fb; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #aed6f1; display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
         .login-box { background: white; padding: 40px; border-radius: 20px; width: 320px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
@@ -98,6 +99,8 @@
                     <input type="text" id="new-nom" placeholder="Ej: Juan Alberto">
                 </div>
                 <button onclick="agregarAlumno()" class="btn btn-save" style="height:35px;">+ MATRICULAR ALUMNO</button>
+                <button id="btn-promover-anio" onclick="promoverDesdeAnterior()" class="btn btn-promote hidden" style="height:35px;" title="Traer alumnos aprobados del año anterior al siguiente grado">🔄 PROMOVER DESDE <span id="lbl-anio-origen">2026</span></button>
+                <button id="btn-reset-anio" onclick="reiniciarAnioActual()" class="btn btn-del hidden" style="height:35px;" title="Vaciar matrícula de este año para volver a importar">🗑️ REINICIAR AÑO</button>
             </div>
             
             <div id="podium-area" class="hidden"></div>
@@ -213,12 +216,115 @@
     function actualizarEtiquetasAnio() {
         document.getElementById('badge-anio-header').innerText = "AÑO " + anioActual;
         document.querySelectorAll('.lbl-anio-panel').forEach(el => el.innerText = anioActual);
+        const btnPromover = document.getElementById('btn-promover-anio');
+        const btnReset = document.getElementById('btn-reset-anio');
+        if (currentRol === 'admin' && Number(anioActual) > 2026) {
+            const anioOrigen = String(Number(anioActual) - 1);
+            document.getElementById('lbl-anio-origen').innerText = anioOrigen;
+            btnPromover.classList.remove('hidden');
+            btnReset.classList.remove('hidden');
+        } else {
+            btnPromover.classList.add('hidden');
+            btnReset.classList.add('hidden');
+        }
     }
 
     function cambiarAnio() {
         anioActual = document.getElementById('sel-anio').value;
         actualizarEtiquetasAnio();
         escucharDB();
+    }
+
+    function ejecutarPromocion(anioOrigen, anioDestino, modoReemplazar) {
+        db.ref(getRutaAlumnos(anioOrigen)).once('value').then(snap => {
+            const raw = snap.val();
+            if (!raw) {
+                alert(`No se encontraron alumnos registrados en ${anioOrigen}.`);
+                return;
+            }
+
+            const alumnosPrevios = Object.values(raw);
+            const niesExistentes = new Set(modoReemplazar ? [] : dataAlumnos.map(a => String(a.nie)));
+            const updates = {};
+            let promovidos = 0, repitentes = 0, egresados = 0, omitidos = 0;
+
+            alumnosPrevios.forEach(al => {
+                if (!modoReemplazar && niesExistentes.has(String(al.nie))) {
+                    omitidos++;
+                    return;
+                }
+                const gradoObj = GRADOS_DATA.find(g => g.t === al.grado);
+                if (!gradoObj) return;
+                const promGlobal = calcularPromedioAnualAlumno(al, gradoObj.val);
+                const aprobado = promGlobal >= 7.0;
+
+                let destinoGradoTxt = al.grado;
+                if (aprobado) {
+                    const idx = GRADOS_DATA.findIndex(g => g.val === gradoObj.val);
+                    if (idx === GRADOS_DATA.length - 1) {
+                        egresados++;
+                        return; // Egresado de 2° Bachillerato
+                    }
+                    destinoGradoTxt = GRADOS_DATA[idx + 1].t;
+                    promovidos++;
+                } else {
+                    repitentes++;
+                }
+
+                const newKey = db.ref(getRutaAlumnos(anioDestino)).push().key;
+                updates[newKey] = {
+                    nie: al.nie,
+                    nom: al.nom,
+                    ape: al.ape,
+                    grado: destinoGradoTxt
+                };
+            });
+
+            const accionDB = modoReemplazar
+                ? db.ref(getRutaAlumnos(anioDestino)).set(updates)
+                : db.ref(getRutaAlumnos(anioDestino)).update(updates);
+
+            accionDB.then(() => {
+                anioActual = anioDestino;
+                renderSelectAnios();
+                escucharDB();
+                alert(
+                    `¡Matrícula ${anioDestino} actualizada desde ${anioOrigen}!\n` +
+                    `• Promovidos al siguiente grado: ${promovidos}\n` +
+                    `• Repitentes (mismo grado): ${repitentes}\n` +
+                    `• Egresados (2° Bachillerato): ${egresados}` +
+                    (omitidos > 0 ? `\n• Ya inscritos (omitidos): ${omitidos}` : "")
+                );
+            });
+        });
+    }
+
+    function promoverDesdeAnterior() {
+        if (currentRol !== 'admin' || Number(anioActual) <= 2026) return;
+        const anioOrigen = String(Number(anioActual) - 1);
+        const hayAlumnosActuales = dataAlumnos.length > 0;
+        let modoReemplazar = true;
+
+        if (hayAlumnosActuales) {
+            const resp = confirm(
+                `Actualmente ya hay ${dataAlumnos.length} alumno(s) en ${anioActual}.\n\n` +
+                `• Aceptar: REEMPLAZA toda la lista de ${anioActual} importando nuevamente desde ${anioOrigen}.\n` +
+                `• Cancelar: Conserva los que ya están y AGREGA solo los alumnos de ${anioOrigen} que falten.`
+            );
+            modoReemplazar = resp;
+        } else {
+            if (!confirm(`¿Importar y promover automáticamente los alumnos de ${anioOrigen} hacia ${anioActual}?`)) return;
+        }
+
+        ejecutarPromocion(anioOrigen, anioActual, modoReemplazar);
+    }
+
+    function reiniciarAnioActual() {
+        if (currentRol !== 'admin' || Number(anioActual) <= 2026) return;
+        if (!confirm(`⚠️ ¿Seguro que deseas BORRAR toda la matrícula y datos del año ${anioActual} para dejarlo en blanco?\n\n(Los datos de 2026 NO se tocarán).`)) return;
+        db.ref(getRutaAlumnos(anioActual)).remove().then(() => {
+            alert(`El año ${anioActual} ha sido reiniciado en blanco. Ya puedes usar "PROMOVER DESDE ${Number(anioActual) - 1}" o matricular manualmente.`);
+        });
     }
 
     function aperturarNuevoAnio() {
@@ -254,62 +360,7 @@
                 alert(`Año lectivo ${anioLimpio} creado en blanco.`);
                 return;
             }
-
-            // Leer alumnos del año anterior y promoverlos al nuevo año
-            db.ref(getRutaAlumnos(anioAnterior)).once('value').then(snap => {
-                const raw = snap.val();
-                if (!raw) {
-                    anioActual = anioLimpio;
-                    renderSelectAnios();
-                    escucharDB();
-                    alert(`No había alumnos en ${anioAnterior}. Año ${anioLimpio} creado listo para matricular.`);
-                    return;
-                }
-
-                const alumnosPrevios = Object.values(raw);
-                const updates = {};
-                let promovidos = 0, repitentes = 0, egresados = 0;
-
-                alumnosPrevios.forEach(al => {
-                    const gradoObj = GRADOS_DATA.find(g => g.t === al.grado);
-                    if (!gradoObj) return;
-                    const promGlobal = calcularPromedioAnualAlumno(al, gradoObj.val);
-                    const aprobado = promGlobal >= 7.0;
-
-                    let destinoGradoTxt = al.grado;
-                    if (aprobado) {
-                        const idx = GRADOS_DATA.findIndex(g => g.val === gradoObj.val);
-                        if (idx === GRADOS_DATA.length - 1) {
-                            egresados++;
-                            return; // Egresado de 2° Bachillerato
-                        }
-                        destinoGradoTxt = GRADOS_DATA[idx + 1].t;
-                        promovidos++;
-                    } else {
-                        repitentes++;
-                    }
-
-                    const newKey = db.ref(getRutaAlumnos(anioLimpio)).push().key;
-                    updates[newKey] = {
-                        nie: al.nie,
-                        nom: al.nom,
-                        ape: al.ape,
-                        grado: destinoGradoTxt
-                    };
-                });
-
-                db.ref(getRutaAlumnos(anioLimpio)).set(updates).then(() => {
-                    anioActual = anioLimpio;
-                    renderSelectAnios();
-                    escucharDB();
-                    alert(
-                        `¡Año ${anioLimpio} aperturado con éxito!\n` +
-                        `• Promovidos al siguiente grado: ${promovidos}\n` +
-                        `• Repitentes (mismo grado): ${repitentes}\n` +
-                        `• Egresados (2° Bachillerato): ${egresados}`
-                    );
-                });
-            });
+            ejecutarPromocion(anioAnterior, anioLimpio, true);
         });
     }
 
