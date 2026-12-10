@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SISTEMA CAI 2026 - GESTIÓN INTEGRAL</title>
+    <title>SISTEMA CAI - GESTIÓN INTEGRAL</title>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
         :root { --p: #1a5276; --bg: #f4f6f7; --orange: #e67e22; --dark: #2c3e50; --green: #27ae60; --red: #e74c3c; }
         body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; font-size: 11px; }
-        .header-app { display: flex; justify-content: space-between; align-items: center; background: white; padding: 10px 20px; border-bottom: 4px solid var(--orange); position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .header-app { display: flex; justify-content: space-between; align-items: center; background: white; padding: 10px 20px; border-bottom: 4px solid var(--orange); position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 5px rgba(0,0,0,0.1); flex-wrap: wrap; gap: 10px; }
         .tabs { display: flex; background: #1c2833; padding: 10px 10px 0; gap: 4px; overflow-x: auto; }
         .tab { padding: 10px 15px; color: #bdc3c7; cursor: pointer; border-radius: 6px 6px 0 0; background: rgba(255,255,255,0.05); border: none; font-size: 10px; white-space: nowrap; }
         .tab.active { background: var(--bg); color: var(--p); font-weight: bold; }
@@ -31,8 +31,9 @@
         .btn-print { background: #2e86c1; color: white; }
         .btn-del { background: var(--red); color: white; }
         .btn-edit { background: #3498db; color: white; }
+        .btn-year { background: #2c3e50; color: white; }
         .hidden { display: none !important; }
-        .admin-panel { background: #ebf5fb; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #aed6f1; display: flex; gap: 10px; align-items: flex-end; }
+        .admin-panel { background: #ebf5fb; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #aed6f1; display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
         .login-box { background: white; padding: 40px; border-radius: 20px; width: 320px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
         input, select, textarea { padding: 8px; border-radius: 8px; border: 1px solid #ccc; width: 100%; box-sizing: border-box; }
         .pdf-header { text-align: center; margin-bottom: 10px; border-bottom: 2px solid var(--p); padding-bottom: 5px; }
@@ -46,6 +47,7 @@
         .badge-estado { padding: 3px 8px; border-radius: 12px; font-weight: bold; font-size: 9px; color: white; }
         .badge-aprobado { background: var(--green); }
         .badge-reprobado { background: var(--red); }
+        .year-badge { background: var(--p); color: white; padding: 2px 7px; border-radius: 5px; font-weight: bold; font-size: 10px; }
     </style>
 </head>
 <body>
@@ -53,7 +55,7 @@
     <div id="login-screen" style="height:100vh; display:flex; align-items:center; justify-content:center; background:var(--dark);">
         <div class="login-box">
             <img src="https://i.ibb.co/Mkf051St/Logo-CAI.png" width="80">
-            <h2 style="color:var(--p);">SISTEMA CAI 2026</h2>
+            <h2 style="color:var(--p);">SISTEMA CAI</h2>
             <input type="text" id="user" placeholder="Usuario">
             <input type="password" id="pass" placeholder="Contraseña">
             <button onclick="login()" style="width:100%; padding:12px; background:var(--orange); color:white; border:none; border-radius:8px; cursor:pointer; font-weight:bold;">INGRESAR</button>
@@ -65,12 +67,17 @@
             <div style="display:flex; align-items:center; gap:12px;">
                 <img src="https://i.ibb.co/Mkf051St/Logo-CAI.png" height="50">
                 <div>
-                    <b style="font-size:16px; color:var(--p);">CAI - Colegio Amigos de Israel</b><br>
+                    <b style="font-size:16px; color:var(--p);">CAI - Colegio Amigos de Israel</b> <span id="badge-anio-header" class="year-badge">AÑO 2026</span><br>
                     <span id="txt-grado" style="font-weight:bold; color:var(--dark)">---</span> | <span id="txt-rol" style="color:var(--orange); font-size:10px;">ROL: ---</span>
                 </div>
             </div>
-            <div style="display:flex; gap:10px;">
-                <select id="sel-grado" onchange="cambiarGrado()" style="margin:0; width:180px;"></select>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:4px; background:#f8f9fa; padding:4px 8px; border-radius:8px; border:1px solid #dcdde1;">
+                    <label for="sel-anio" style="font-weight:bold; color:var(--p); white-space:nowrap;">AÑO:</label>
+                    <select id="sel-anio" onchange="cambiarAnio()" style="margin:0; width:90px; font-weight:bold; color:var(--dark); padding:5px;"></select>
+                    <button id="btn-nuevo-anio" onclick="aperturarNuevoAnio()" class="btn btn-year hidden" title="Abrir nuevo año lectivo">➕ NUEVO AÑO</button>
+                </div>
+                <select id="sel-grado" onchange="cambiarGrado()" style="margin:0; width:170px;"></select>
                 <button id="btn-boletas" onclick="generarBoletas()" class="btn btn-print hidden">📑 IMPRIMIR BOLETAS</button>
                 <button id="btn-boletas-finales" onclick="generarBoletasFinales()" class="btn btn-print hidden" style="background:#16a085;">📑 IMPRIMIR BOLETAS FINALES</button>
                 <button id="btn-pdf-consolidado" onclick="descargarPDFConsolidado()" class="btn hidden" style="background:#8e44ad; color:white;">📥 DESCARGAR PDF</button>
@@ -82,15 +89,15 @@
 
         <div class="container">
             <div id="panel-admin" class="admin-panel hidden">
-                <div style="flex:1">
-                    <label>Apellidos Alumno:</label>
+                <div style="flex:1; min-width:180px;">
+                    <label>Apellidos Alumno (<span class="lbl-anio-panel">2026</span>):</label>
                     <input type="text" id="new-ape" placeholder="Ej: Perez Garcia">
                 </div>
-                <div style="flex:1">
-                    <label>Nombres Alumno:</label>
+                <div style="flex:1; min-width:180px;">
+                    <label>Nombres Alumno (<span class="lbl-anio-panel">2026</span>):</label>
                     <input type="text" id="new-nom" placeholder="Ej: Juan Alberto">
                 </div>
-                <button onclick="agregarAlumno()" class="btn btn-save" style="height:35px;">+ AGREGAR ALUMNO</button>
+                <button onclick="agregarAlumno()" class="btn btn-save" style="height:35px;">+ MATRICULAR ALUMNO</button>
             </div>
             
             <div id="podium-area" class="hidden"></div>
@@ -154,6 +161,12 @@
     ];
 
     let currentRol = "", dataAlumnos = [], periodoActual = "", materiaVisualizada = "", vistaActual = "NOTAS";
+    let anioActual = "2026", aniosDisponibles = ["2026"], dbRefActual = null;
+
+    // Devuelve la ruta exacta de Firebase según el año (mantiene 'alumnos' intacto para 2026)
+    function getRutaAlumnos(anio) {
+        return String(anio) === "2026" ? "alumnos" : `alumnos_${anio}`;
+    }
 
     function login() {
         const u = document.getElementById('user').value.toLowerCase(), p = document.getElementById('pass').value;
@@ -165,9 +178,166 @@
             document.getElementById('login-screen').classList.add('hidden');
             document.getElementById('app').classList.remove('hidden');
             document.getElementById('txt-rol').innerText = "ROL: " + currentRol.toUpperCase();
-            if(currentRol === 'admin') document.getElementById('panel-admin').classList.remove('hidden');
+            if(currentRol === 'admin') {
+                document.getElementById('panel-admin').classList.remove('hidden');
+                document.getElementById('btn-nuevo-anio').classList.remove('hidden');
+            }
+            inicializarAnios();
             cargarSelect();
         }
+    }
+
+    function inicializarAnios() {
+        db.ref('config_anios').on('value', snap => {
+            const val = snap.val();
+            if (val && Array.isArray(val) && val.length > 0) {
+                aniosDisponibles = val.map(String).sort();
+            } else {
+                aniosDisponibles = ["2026"];
+                db.ref('config_anios').set(["2026"]);
+            }
+            if (!aniosDisponibles.includes(anioActual)) {
+                anioActual = aniosDisponibles[aniosDisponibles.length - 1];
+            }
+            renderSelectAnios();
+        });
+    }
+
+    function renderSelectAnios() {
+        const sel = document.getElementById('sel-anio');
+        sel.innerHTML = aniosDisponibles.map(a => `<option value="${a}" ${a === anioActual ? 'selected' : ''}>${a}</option>`).join('');
+        actualizarEtiquetasAnio();
+    }
+
+    function actualizarEtiquetasAnio() {
+        document.getElementById('badge-anio-header').innerText = "AÑO " + anioActual;
+        document.querySelectorAll('.lbl-anio-panel').forEach(el => el.innerText = anioActual);
+    }
+
+    function cambiarAnio() {
+        anioActual = document.getElementById('sel-anio').value;
+        actualizarEtiquetasAnio();
+        escucharDB();
+    }
+
+    function aperturarNuevoAnio() {
+        if (currentRol !== 'admin') return;
+        const ultimoAnio = Math.max(...aniosDisponibles.map(Number));
+        const sugerido = String(ultimoAnio + 1);
+        const nuevoAnio = prompt(`Ingrese el nuevo año lectivo a aperturar (Ej: ${sugerido}):`, sugerido);
+        if (!nuevoAnio) return;
+        const anioLimpio = nuevoAnio.trim();
+        if (!/^\d{4}$/.test(anioLimpio)) return alert("Ingrese un año válido de 4 dígitos (Ej: 2027).");
+        if (aniosDisponibles.includes(anioLimpio)) {
+            alert(`El año ${anioLimpio} ya existe. Se cambiará a ese año.`);
+            anioActual = anioLimpio;
+            renderSelectAnios();
+            escucharDB();
+            return;
+        }
+
+        const anioAnterior = String(Number(anioLimpio) - 1);
+        const deseaPromover = confirm(
+            `Se creará el ciclo escolar ${anioLimpio} (los datos de ${anioAnterior} quedan guardados intactos).\n\n` +
+            `¿Desea MATRICULAR AUTOMÁTICAMENTE en ${anioLimpio} a los alumnos de ${anioAnterior}?\n` +
+            `• Aceptar: Copia la matrícula al siguiente grado (los reprobados repiten grado y los de 2° Bachillerato egresan).\n` +
+            `• Cancelar: Abre el año ${anioLimpio} en blanco para matricular manualmente.`
+        );
+
+        const nuevaListaAnios = [...aniosDisponibles, anioLimpio].sort();
+        db.ref('config_anios').set(nuevaListaAnios).then(() => {
+            if (!deseaPromover) {
+                anioActual = anioLimpio;
+                renderSelectAnios();
+                escucharDB();
+                alert(`Año lectivo ${anioLimpio} creado en blanco.`);
+                return;
+            }
+
+            // Leer alumnos del año anterior y promoverlos al nuevo año
+            db.ref(getRutaAlumnos(anioAnterior)).once('value').then(snap => {
+                const raw = snap.val();
+                if (!raw) {
+                    anioActual = anioLimpio;
+                    renderSelectAnios();
+                    escucharDB();
+                    alert(`No había alumnos en ${anioAnterior}. Año ${anioLimpio} creado listo para matricular.`);
+                    return;
+                }
+
+                const alumnosPrevios = Object.values(raw);
+                const updates = {};
+                let promovidos = 0, repitentes = 0, egresados = 0;
+
+                alumnosPrevios.forEach(al => {
+                    const gradoObj = GRADOS_DATA.find(g => g.t === al.grado);
+                    if (!gradoObj) return;
+                    const promGlobal = calcularPromedioAnualAlumno(al, gradoObj.val);
+                    const aprobado = promGlobal >= 7.0;
+
+                    let destinoGradoTxt = al.grado;
+                    if (aprobado) {
+                        const idx = GRADOS_DATA.findIndex(g => g.val === gradoObj.val);
+                        if (idx === GRADOS_DATA.length - 1) {
+                            egresados++;
+                            return; // Egresado de 2° Bachillerato
+                        }
+                        destinoGradoTxt = GRADOS_DATA[idx + 1].t;
+                        promovidos++;
+                    } else {
+                        repitentes++;
+                    }
+
+                    const newKey = db.ref(getRutaAlumnos(anioLimpio)).push().key;
+                    updates[newKey] = {
+                        nie: al.nie,
+                        nom: al.nom,
+                        ape: al.ape,
+                        grado: destinoGradoTxt
+                    };
+                });
+
+                db.ref(getRutaAlumnos(anioLimpio)).set(updates).then(() => {
+                    anioActual = anioLimpio;
+                    renderSelectAnios();
+                    escucharDB();
+                    alert(
+                        `¡Año ${anioLimpio} aperturado con éxito!\n` +
+                        `• Promovidos al siguiente grado: ${promovidos}\n` +
+                        `• Repitentes (mismo grado): ${repitentes}\n` +
+                        `• Egresados (2° Bachillerato): ${egresados}`
+                    );
+                });
+            });
+        });
+    }
+
+    function calcularPromedioAnualAlumno(al, g) {
+        const ciclo = getCiclo(g), materias = MATERIAS[ciclo];
+        const esBachi = ciclo.includes("B"), esInfancia = ["K4","K5","K6","1G"].includes(ciclo);
+        const periodosBase = esInfancia ? ["Trimestre 1", "Trimestre 2", "Trimestre 3"] :
+                             esBachi ? ["Periodo 1", "Periodo 2", "Periodo 3", "Periodo 4"] :
+                             ["Primer Trimestre", "Segundo Trimestre", "Tercer Trimestre"];
+        let totalNotasAlumno = 0;
+        materias.forEach(m => {
+            let sumaPeriodos = 0;
+            periodosBase.forEach(p => {
+                let pNota = 0;
+                if (esInfancia) {
+                    pNota = calcular(al.notas?.[p]?.[m] || {}, p, g);
+                } else if (esBachi) {
+                    const n1 = al.notas?.[p + " - Eval 1"]?.[m] || {};
+                    const n2 = al.notas?.[p + " - Eval 2"]?.[m] || {};
+                    pNota = parseFloat(((calcular(n1, p + " - Eval 1", g) + calcular(n2, p + " - Eval 2", g)) / 2).toFixed(1));
+                } else {
+                    const meses = p === "Primer Trimestre" ? ["Febrero", "Marzo", "Abril"] : p === "Segundo Trimestre" ? ["Mayo", "Junio", "Julio"] : ["Agosto", "Septiembre", "Octubre"];
+                    pNota = parseFloat(((calcular(al.notas?.[meses[0]]?.[m]||{},meses[0],g)+calcular(al.notas?.[meses[1]]?.[m]||{},meses[1],g)+calcular(al.notas?.[meses[2]]?.[m]||{},meses[2],g))/3).toFixed(1));
+                }
+                sumaPeriodos += pNota;
+            });
+            totalNotasAlumno += parseFloat((sumaPeriodos / periodosBase.length).toFixed(1));
+        });
+        return parseFloat((totalNotasAlumno / materias.length).toFixed(2));
     }
 
     function cargarSelect() {
@@ -288,7 +458,7 @@
         const gTxt = document.getElementById('sel-grado').options[document.getElementById('sel-grado').selectedIndex].text;
         
         document.getElementById('pdf-titulo-grado').innerText = (vistaActual === 'FINAL' ? "RESULTADO DE NOTA FINAL Y CUADRO DE HONOR - " : "CONSOLIDADO DE NOTAS - ") + gTxt;
-        document.getElementById('pdf-sub-periodo').innerText = "PERIODO: " + (vistaActual === 'FINAL' ? "AÑO LECTIVO FINAL" : periodoActual);
+        document.getElementById('pdf-sub-periodo').innerText = `AÑO LECTIVO ${anioActual} | PERIODO: ` + (vistaActual === 'FINAL' ? "AÑO LECTIVO FINAL" : periodoActual);
         header.classList.remove('hidden');
         
         element.style.transform = "scale(0.85)"; 
@@ -297,7 +467,7 @@
 
         const opt = { 
             margin: [5, 5, 5, 5], 
-            filename: `Consolidado_${gTxt}_${vistaActual === 'FINAL' ? 'NotaFinal' : periodoActual}.pdf`, 
+            filename: `Consolidado_${anioActual}_${gTxt}_${vistaActual === 'FINAL' ? 'NotaFinal' : periodoActual}.pdf`, 
             image: { type: 'jpeg', quality: 0.98 }, 
             html2canvas: { 
                 scale: 2, 
@@ -324,7 +494,7 @@
     }
 
     function guardarNotas(id, esInfancia, showInt) { 
-        const r = document.getElementById(`row-${id}`), alRef = db.ref(`alumnos/${id}/notas/${periodoActual}/${materiaVisualizada}`);
+        const r = document.getElementById(`row-${id}`), alRef = db.ref(`${getRutaAlumnos(anioActual)}/${id}/notas/${periodoActual}/${materiaVisualizada}`);
         const d = { t: parseFloat(r.querySelector('.inp-t').value) || 0, ex: parseFloat(r.querySelector('.inp-ex').value) || 0 }; 
         if(!esInfancia) { d.l = parseFloat(r.querySelector('.inp-l').value) || 0; d.lc = parseFloat(r.querySelector('.inp-lc').value) || 0; } 
         if(showInt) d.int = parseFloat(r.querySelector('.inp-int').value) || 0; 
@@ -332,7 +502,9 @@
     }
 
     function escucharDB() { 
-        db.ref('alumnos').on('value', snap => { 
+        if (dbRefActual) dbRefActual.off();
+        dbRefActual = db.ref(getRutaAlumnos(anioActual));
+        dbRefActual.on('value', snap => { 
             const v = snap.val(); 
             dataAlumnos = v ? Object.keys(v).map(k=>({id:k, ...v[k]})) : []; 
             if(vistaActual==="NOTAS") { 
@@ -365,13 +537,13 @@
         document.getElementById('table-body').innerHTML = b;
     }
 
-    function guardarAsis(id) { const r = document.getElementById(`asis-${id}`); const d = { c: r.querySelector('.inp-c').value, ap: r.querySelector('.inp-ap').value, asp: r.querySelector('.inp-asp').value, obs: r.querySelector('.inp-obs').value }; db.ref(`alumnos/${id}/asistencia/${periodoActual}`).set(d).then(() => alert(`Asistencia Guardada.`)); }
+    function guardarAsis(id) { const r = document.getElementById(`asis-${id}`); const d = { c: r.querySelector('.inp-c').value, ap: r.querySelector('.inp-ap').value, asp: r.querySelector('.inp-asp').value, obs: r.querySelector('.inp-obs').value }; db.ref(`${getRutaAlumnos(anioActual)}/${id}/asistencia/${periodoActual}`).set(d).then(() => alert(`Asistencia Guardada.`)); }
 
     function generarBoletas() {
         const g = document.getElementById('sel-grado').value, gTxt = document.getElementById('sel-grado').options[document.getElementById('sel-grado').selectedIndex].text, ciclo = getCiclo(g), esInfancia = ["K4","K5","K6","1G"].includes(ciclo), esBachi = ciclo.includes("B");
         const nombreDocente = DOCENTES_GRADO[g] || "DOCENTE ENCARGADO";
         let printWin = window.open('', '_blank');
-        printWin.document.write(`<html><head><title>Boletas - ${gTxt}</title><style>
+        printWin.document.write(`<html><head><title>Boletas ${anioActual} - ${gTxt}</title><style>
             @page { size: letter; margin: 0; } body { font-family: Arial, sans-serif; margin: 0; background: white; } 
             .boleta { height: 139.7mm; width: 100%; box-sizing: border-box; padding: 10mm 15mm; border-bottom: 1px dashed #777; display: flex; flex-direction: column; page-break-inside: avoid; } 
             .header { display: flex; align-items: flex-start; border-bottom: 2px solid #e67e22; padding-bottom: 3px; margin-bottom: 5px; } 
@@ -388,7 +560,7 @@
             const esConsolidadoBasica = ["Primer Trimestre", "Segundo Trimestre", "Tercer Trimestre"].includes(periodoActual);
             const esBachiCons = esBachi && ["Periodo 1", "Periodo 2", "Periodo 3", "Periodo 4"].includes(periodoActual);
 
-            printWin.document.write(`<div class="boleta"><div class="header"><img src="https://i.ibb.co/Mkf051St/Logo-CAI.png" class="logo"><div style="flex-grow:1;"><div class="inst-name">CAI - COLEGIO AMIGOS DE ISRAEL</div><div class="periodo-name">${periodoActual}</div></div><div class="al-data"><div>GRADO: ${gTxt}</div><div>CODIGO/NIE: ${al.nie}</div></div></div><div class="al-main-info">ALUMNO: ${al.ape}, ${al.nom}</div><table><thead><tr><th class="m-name">MATERIA</th><th>TAREA</th>${!esInfancia ? '<th>LIBRO</th><th>LAB</th>' : ''}<th>INT</th><th>EXAMEN</th><th>PROMEDIO</th></tr></thead><tbody>`);
+            printWin.document.write(`<div class="boleta"><div class="header"><img src="https://i.ibb.co/Mkf051St/Logo-CAI.png" class="logo"><div style="flex-grow:1;"><div class="inst-name">CAI - COLEGIO AMIGOS DE ISRAEL</div><div class="periodo-name">${periodoActual} - AÑO ${anioActual}</div></div><div class="al-data"><div>GRADO: ${gTxt}</div><div>CODIGO/NIE: ${al.nie}</div></div></div><div class="al-main-info">ALUMNO: ${al.ape}, ${al.nom}</div><table><thead><tr><th class="m-name">MATERIA</th><th>TAREA</th>${!esInfancia ? '<th>LIBRO</th><th>LAB</th>' : ''}<th>INT</th><th>EXAMEN</th><th>PROMEDIO</th></tr></thead><tbody>`);
             
             MATERIAS[ciclo].forEach(m => {
                 let pFin = 0, v = { t:0, lc:0, l:0, int:0, ex:0 };
@@ -415,7 +587,7 @@
         printWin.document.close(); printWin.print();
     }
 
-    /* NUEVA FUNCIÓN: GENERACIÓN DE BOLETAS FINALES ANUALES */
+    /* GENERACIÓN DE BOLETAS FINALES ANUALES */
     function generarBoletasFinales() {
         const g = document.getElementById('sel-grado').value, gTxt = document.getElementById('sel-grado').options[document.getElementById('sel-grado').selectedIndex].text, ciclo = getCiclo(g);
         const esInfancia = ["K4","K5","K6","1G"].includes(ciclo), esBachi = ciclo.includes("B");
@@ -426,7 +598,7 @@
                        ["Primer Trimestre", "Segundo Trimestre", "Tercer Trimestre"];
 
         let printWin = window.open('', '_blank');
-        printWin.document.write(`<html><head><title>Boletas Finales - ${gTxt}</title><style>
+        printWin.document.write(`<html><head><title>Boletas Finales ${anioActual} - ${gTxt}</title><style>
             @page { size: letter; margin: 0; } body { font-family: Arial, sans-serif; margin: 0; background: white; } 
             .boleta { height: 139.7mm; width: 100%; box-sizing: border-box; padding: 10mm 15mm; border-bottom: 1px dashed #777; display: flex; flex-direction: column; page-break-inside: avoid; } 
             .header { display: flex; align-items: flex-start; border-bottom: 2px solid #e67e22; padding-bottom: 3px; margin-bottom: 5px; } 
@@ -444,7 +616,7 @@
             let totalNotasAlumno = 0;
             let totalMaterias = MATERIAS[ciclo].length;
 
-            printWin.document.write(`<div class="boleta"><div class="header"><img src="https://i.ibb.co/Mkf051St/Logo-CAI.png" class="logo"><div style="flex-grow:1;"><div class="inst-name">CAI - COLEGIO AMIGOS DE ISRAEL</div><div class="periodo-name">RESULTADO DE NOTAS FINALES (AÑO LECTIVO)</div></div><div class="al-data"><div>GRADO: ${gTxt}</div><div>CODIGO/NIE: ${al.nie}</div></div></div><div class="al-main-info">ALUMNO: ${al.ape}, ${al.nom}</div><table><thead><tr><th class="m-name">MATERIA</th>`);
+            printWin.document.write(`<div class="boleta"><div class="header"><img src="https://i.ibb.co/Mkf051St/Logo-CAI.png" class="logo"><div style="flex-grow:1;"><div class="inst-name">CAI - COLEGIO AMIGOS DE ISRAEL</div><div class="periodo-name">RESULTADO DE NOTAS FINALES (AÑO LECTIVO ${anioActual})</div></div><div class="al-data"><div>GRADO: ${gTxt}</div><div>CODIGO/NIE: ${al.nie}</div></div></div><div class="al-main-info">ALUMNO: ${al.ape}, ${al.nom}</div><table><thead><tr><th class="m-name">MATERIA</th>`);
             
             periodosBase.forEach(p => {
                 printWin.document.write(`<th>${p.toUpperCase()}</th>`);
@@ -634,10 +806,13 @@
         let ultimoNie = 0;
         dataAlumnos.forEach(a => { if(parseInt(a.nie) > ultimoNie) ultimoNie = parseInt(a.nie); });
         const nuevoNie = (ultimoNie + 1).toString().padStart(4, '0');
-        db.ref('alumnos').push({ nie: nuevoNie, nom: nom.toUpperCase(), ape: ape.toUpperCase(), grado: gTxt });
+        db.ref(getRutaAlumnos(anioActual)).push({ nie: nuevoNie, nom: nom.toUpperCase(), ape: ape.toUpperCase(), grado: gTxt }).then(() => {
+            document.getElementById('new-nom').value = "";
+            document.getElementById('new-ape').value = "";
+        });
     }
 
-    function borrarAlumno(id) { if(confirm("¿Borrar alumno permanentemente?")) db.ref(`alumnos/${id}`).remove(); }
+    function borrarAlumno(id) { if(confirm("¿Borrar alumno permanentemente?")) db.ref(`${getRutaAlumnos(anioActual)}/${id}`).remove(); }
 
     function editarNombreAlumno(id, nomActual, apeActual) {
         const nuevoApe = prompt("Nuevo Apellido:", apeActual);
@@ -646,7 +821,7 @@
         if (nuevoNom === null) return;
         
         if(nuevoApe.trim() !== "" && nuevoNom.trim() !== "") {
-            db.ref(`alumnos/${id}`).update({
+            db.ref(`${getRutaAlumnos(anioActual)}/${id}`).update({
                 ape: nuevoApe.toUpperCase().trim(),
                 nom: nuevoNom.toUpperCase().trim()
             }).then(() => {
